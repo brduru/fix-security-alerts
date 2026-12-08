@@ -1,0 +1,10 @@
+{
+  "name": "fix-security-alerts",
+  "description": "Corrige os alertas do Dependabot: atualiza dependências (.NET, Java Maven/Gradle, npm, Python, Go...), prova a correção, roda build, testes e Grype, e abre o PR.",
+  "version": "1.1.0",
+  "author": {
+    "name": "Bruno Durú"
+  },
+  "homepage": "https://github.com/brduru/fix-security-alerts",
+  "license": "MIT"
+}

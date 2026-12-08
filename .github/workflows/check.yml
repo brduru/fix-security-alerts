@@ -1,0 +1,32 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Versões geradas batem com src/
+        run: python tools/build.py --check
+      - name: Scripts compilam
+        run: |
+          python -m py_compile src/scripts/secfix.py install.py tools/build.py
+          # o README promete Python 3.8+: confere a sintaxe nessa versão
+          for f in src/scripts/secfix.py install.py tools/build.py; do
+            python -c "import ast,sys; ast.parse(open(sys.argv[1]).read(), feature_version=(3, 8))" "$f"
+          done
+      - name: Instalação funciona
+        run: |
+          python install.py all
+          python ~/.cursor/skills/fix-security-alerts/scripts/secfix.py --help > /dev/null
+          test -f ~/.claude/skills/fix-security-alerts/SKILL.md
+          grep -q "$HOME/.copilot/skills/fix-security-alerts/scripts/secfix.py" ~/.copilot/skills/fix-security-alerts/SKILL.md

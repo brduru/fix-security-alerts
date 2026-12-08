@@ -9,7 +9,7 @@ Fluxo completo: **alertas abertos → atualização → prova da correção → 
 
 O trabalho determinístico fica em `scripts/secfix.py`, que usa só a biblioteca padrão do Python 3.8+. Para .NET e Java, ele resolve o grafo de dependências com as ferramentas do próprio projeto: `dotnet`, Maven (`mvnw`/`mvn`) ou Gradle (`gradlew`/`gradle`).
 
-**Como chamar o script:** os comandos abaixo usam o caminho de instalação global, `~/.cursor/skills/fix-security-alerts/scripts/secfix.py`. Se esta skill estiver em outro lugar (por exemplo, `.cursor/skills/` dentro do projeto), troque pelo caminho absoluto da pasta onde está este SKILL.md. Escreva o comando completo toda vez; não guarde o comando numa variável de shell. No Windows, use `py` ou `python` e o caminho completo (`%USERPROFILE%\.cursor\skills\...`).
+**Como chamar o script:** os comandos abaixo usam o caminho `~/.cursor/skills/fix-security-alerts/scripts/secfix.py`, que aponta para `scripts/secfix.py` dentro da pasta deste SKILL.md. Se a skill foi copiada para outro lugar sem o `install.py` (por exemplo, `.cursor/skills/fix-security-alerts/` dentro do projeto), troque pelo caminho da pasta onde está este SKILL.md. Escreva o comando completo toda vez; não guarde o comando numa variável de shell. No Windows, use `py` ou `python` no lugar de `python3`.
 
 Rode tudo **na raiz do repositório**. Os arquivos de trabalho ficam em `.git/security-fix/` e nunca entram em commit.
 

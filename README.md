@@ -1,8 +1,8 @@
 # fix-security-alerts
 
-Skill de agente (formato [Agent Skills](https://agentskills.io), usado pelo **Cursor**) que corrige os **alertas de segurança do Dependabot** do repositório Git aberto e entrega um **Pull Request** com a prova de que a correção funcionou.
+Skill de agente (formato [Agent Skills](https://agentskills.io)) para **Cursor**, **Claude Code** e **GitHub Copilot**, que corrige os **alertas de segurança do Dependabot** do repositório Git aberto e entrega um **Pull Request** com a prova de que a correção funcionou.
 
-> **English summary:** an agent skill that reads your repository's open Dependabot alerts via `gh`, upgrades the vulnerable dependencies (with first-class .NET/NuGet and Java Maven/Gradle support, plus npm, Python, Go and more), proves the fix against the resolved dependency graph, runs your build and tests, compares Grype scans before and after, and opens a PR. Instructions are in Portuguese.
+> **English summary:** an agent skill for Cursor, Claude Code and GitHub Copilot that reads your repository's open Dependabot alerts via `gh`, upgrades the vulnerable dependencies (with first-class .NET/NuGet and Java Maven/Gradle support, plus npm, Python, Go and more), proves the fix against the resolved dependency graph, runs your build and tests, compares Grype scans before and after, and opens a PR. Instructions are in Portuguese.
 
 ## O que ela faz
 
@@ -61,33 +61,57 @@ Os testes "ponta a ponta" rodaram em repositórios reais e de demonstração, co
 
 ## Instalação
 
-**Global no Cursor** (vale para todos os projetos):
+O repositório traz a skill pronta para os três agentes. Escolha o seu.
+
+### Com o instalador (qualquer agente)
+
+Precisa só de `git` e Python 3.8+. Funciona em Linux, macOS e Windows.
 
 ```bash
-git clone https://github.com/brduru/fix-security-alerts ~/.cursor/skills/fix-security-alerts
+git clone https://github.com/brduru/fix-security-alerts
+cd fix-security-alerts
+python3 install.py cursor      # ou: claude, copilot, all
 ```
 
-**Só num projeto:**
+| Agente | Instalação pessoal (todos os projetos) | Com `--project <repo>` (versionada no repositório, para o time) |
+|---|---|---|
+| Cursor | `~/.cursor/skills/fix-security-alerts` | `<repo>/.cursor/skills/fix-security-alerts` |
+| Claude Code | `~/.claude/skills/fix-security-alerts` | `<repo>/.claude/skills/fix-security-alerts` |
+| GitHub Copilot | `~/.copilot/skills/fix-security-alerts` | `<repo>/.github/skills/fix-security-alerts` |
+
+- Para atualizar: `git pull` no clone e rode de novo com `--force`.
+- No Windows, use `py install.py ...`.
+- Cursor e Copilot não têm variável para a pasta da skill. Por isso o instalador grava no `SKILL.md` o caminho real do `secfix.py`. Na instalação com `--project`, o caminho é relativo à raiz do repositório, para não versionar um caminho da sua máquina.
+- Instale **uma** versão por agente. O Copilot no VS Code também lê `~/.claude/skills`, então quem usa os dois vê a skill duas vezes.
+
+### Claude Code como plugin
+
+O repositório também é um marketplace de plugins do Claude Code:
 
 ```bash
-git clone https://github.com/brduru/fix-security-alerts .cursor/skills/fix-security-alerts
+claude plugin marketplace add brduru/fix-security-alerts
+claude plugin install fix-security-alerts@fix-security-alerts
 ```
 
-A pasta precisa se chamar `fix-security-alerts`, igual ao `name` do `SKILL.md`.
+No Claude Code 2.1.275 ou mais novo, dá para fazer tudo num passo só: `/plugin install fix-security-alerts --marketplace brduru/fix-security-alerts`. Dentro do Claude Code, o equivalente aos dois comandos acima é `/plugin marketplace add brduru/fix-security-alerts` e depois `/plugin install fix-security-alerts@fix-security-alerts`. Como plugin, o comando ganha o prefixo do plugin: `/fix-security-alerts:fix-security-alerts`. Pedir em linguagem natural também funciona.
 
-Os comandos do `SKILL.md` usam o caminho global (`~/.cursor/skills/fix-security-alerts/...`). Se você instalar em outro lugar, o agente é instruído a trocar pelo caminho real. Outros agentes que leem Agent Skills também podem usar a skill, por exemplo `~/.claude/skills/` ou `~/.codex/skills/`.
+### Cópia manual
+
+As pastas prontas estão em [`cursor/`](cursor/fix-security-alerts), [`claude/skills/`](claude/skills/fix-security-alerts) e [`copilot/`](copilot/fix-security-alerts). Copie a pasta `fix-security-alerts` para o lugar da tabela acima. A versão do Claude funciona em qualquer lugar. Nas de Cursor e Copilot, se a pasta não ficar no caminho pessoal padrão, ajuste o caminho do `secfix.py` no `SKILL.md`; o instalador faz isso por você.
 
 ## Como usar
 
-No chat do Agent do Cursor, dentro do repositório:
+No chat do agente (Agent do Cursor, Claude Code, ou Copilot em modo agente), dentro do repositório:
 
 - digite `/fix-security-alerts`, ou
 - peça em linguagem natural: *"corrige os alertas de segurança desse repo e abre o PR"*, *"corrige só os alertas high e critical"*, *"corrige os alertas do NuGet"*.
 
+**Onde funciona no GitHub Copilot:** agent mode no VS Code (1.108 ou mais novo) e no Visual Studio, Copilot CLI e JetBrains (preview). Use num ambiente local: a skill precisa do seu `gh` autenticado com acesso aos alertas do Dependabot, do `grype` e das ferramentas do projeto. O Copilot cloud agent (que trabalha direto no GitHub) não foi testado e provavelmente não tem permissão para ler os alertas.
+
 O script também funciona sozinho, de qualquer repositório:
 
 ```bash
-S=~/.cursor/skills/fix-security-alerts/scripts/secfix.py
+S=~/.cursor/skills/fix-security-alerts/scripts/secfix.py   # ou a pasta do seu agente
 python3 $S preflight                    # pré-requisitos
 python3 $S fetch [--min-severity high] [--ecosystem nuget]
 python3 $S toolchain                    # ferramentas dos ecossistemas dos alertas
@@ -118,7 +142,7 @@ O texto de advisories e changelogs é tratado como dado, não como instrução.
 
 ## Limitações conhecidas
 
-- **Cursor:** não foi executada dentro do próprio Cursor. O formato segue a documentação de Agent Skills do Cursor (pastas `.cursor/skills/` e `~/.cursor/skills/`, frontmatter `name` + `description`).
+- **Agentes:** o script e o fluxo foram testados executando os passos da skill, mas a skill não foi carregada de dentro do Cursor nem do Copilot. Do Claude Code, testei o pacote (`claude plugin validate`) e a instalação, mas não uma execução completa. Os três seguem a documentação oficial de Agent Skills de cada um: frontmatter `name` + `description` e as pastas da tabela de instalação.
 - **Windows:** o script tem tratamento para Windows (`mvnw.cmd`, `gradlew.bat`, saída UTF-8), mas não foi testado nele.
 - **Formato dos alertas:** o formato do `manifest_path` dos alertas de NuGet e Gradle não foi observado em alertas reais. Por isso a descoberta é tolerante: projetos `.csproj`/`.fsproj`/`.vbproj` abaixo da pasta do manifesto, e a raiz do build Maven/Gradle acima dela.
 - **npm:** o Grype não enxerga devDependencies de npm no lockfile. Nesses casos a prova é o `verify`.
@@ -128,11 +152,17 @@ O texto de advisories e changelogs é tratado como dado, não como instrução.
 ## Estrutura
 
 ```
-SKILL.md                      instruções para o agente
-scripts/secfix.py             preflight, fetch, toolchain, verify, grype-scan, grype-diff, dotnet-audit
-references/ecosystems.md      comandos por ecossistema (.NET e Java detalhados)
-assets/pr-body-template.md    modelo do corpo do PR
+src/                          fonte única da skill (edite aqui)
+  SKILL.md                    instruções para o agente
+  scripts/secfix.py           preflight, fetch, toolchain, verify, grype-scan, grype-diff, dotnet-audit
+  references/ecosystems.md    comandos por ecossistema (.NET e Java detalhados)
+  assets/pr-body-template.md  modelo do corpo do PR
+cursor/  claude/  copilot/    versões prontas, geradas por tools/build.py
+.claude-plugin/               marketplace de plugins do Claude Code
+install.py                    instalador
 ```
+
+Para contribuir: edite `src/`, rode `python3 tools/build.py` e commite as pastas geradas junto. O CI roda `tools/build.py --check` e o instalador.
 
 ## Licença
 
